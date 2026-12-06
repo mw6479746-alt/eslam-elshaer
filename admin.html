@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة التحكم - شركة إسلام الشاعر</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#c9a03f;--gold2:#f0d27a;--black:#0e0c09;--bg:#fbf6ea;--line:#eadfc2;--muted:#75694f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1a1610;font-family:Tajawal,Tahoma,sans-serif;line-height:1.6}
+header{background:var(--black);color:var(--gold2);padding:14px 18px;border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+header button{background:none;border:1px solid var(--gold2);color:var(--gold2);border-radius:999px;padding:4px 14px;font:inherit;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:18px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+h2{margin:0 0 12px;font-size:1.15rem}
+label{display:block;font-size:.9rem;margin:10px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto;margin-inline-end:6px}
+button.p{background:linear-gradient(135deg,var(--gold2),var(--gold));border:0;border-radius:10px;padding:11px 20px;font-weight:700;font:inherit;font-weight:700;cursor:pointer;margin-top:14px}
+button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.row img,.row .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2d2410;flex:none}
+.row div.t{flex:1;min-width:0}
+.row small{color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--bg);border:1px solid var(--gold);border-radius:999px;padding:2px 6px 2px 12px;display:flex;gap:6px;align-items:center}
+.chip button{border:0;background:none;cursor:pointer;font:inherit}
+.add{display:flex;gap:8px}
+#msg{position:fixed;bottom:16px;inset-inline:16px;background:var(--black);color:var(--gold2);padding:12px;border-radius:12px;text-align:center;display:none}
+#prev{max-width:120px;border-radius:10px;margin-top:8px;display:none}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><span>لوحة التحكم</span><button id="out" class="hide">خروج</button></header>
+<main>
+<div id="login" class="box">
+  <h2>تسجيل الدخول</h2>
+  <label>الإيميل</label><input id="em" type="email" autocomplete="username">
+  <label>الباسورد</label><input id="pw" type="password" autocomplete="current-password">
+  <button class="p" id="go">دخول</button>
+  <p id="lerr" style="color:#c0392b"></p>
+</div>
+
+<div id="panel" class="hide">
+  <div class="box">
+    <h2 id="ft">إضافة منتج</h2>
+    <label>اسم المنتج</label><input id="nm">
+    <label>القسم</label><select id="ct"></select>
+    <label>السعر (ج.م)</label><input id="pr" type="number" inputmode="decimal" min="0">
+    <label>صورة المنتج</label><input id="fl" type="file" accept="image/*">
+    <img id="prev" alt="">
+    <label><input id="hd" type="checkbox">إخفاء المنتج من الموقع (مثلًا لو خلص)</label>
+    <button class="p" id="sv">حفظ المنتج</button>
+    <button class="s" id="cn" style="margin-inline-start:8px">إلغاء</button>
+  </div>
+
+  <div class="box">
+    <h2>الأقسام</h2>
+    <div class="add"><input id="nc" placeholder="اسم قسم جديد"><button class="s" id="ac">إضافة</button></div>
+    <div class="chips" id="cats"></div>
+  </div>
+
+  <div class="box"><h2>المنتجات (<span id="cnt">0</span>)</h2><div id="list"></div></div>
+</div>
+</main>
+<div id="msg" role="status"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyBfDWG6PfSIK-NndQKW-r4BUzIL-A6DOQA",authDomain:"eslam-elshaer.firebaseapp.com",projectId:"eslam-elshaer",storageBucket:"eslam-elshaer.firebasestorage.app",messagingSenderId:"843791177066",appId:"1:843791177066:web:ccde548e58de7b08484113"});
+const db=getFirestore(app),auth=getAuth(app),ref=doc(db,"catalog","main");
+const CLOUD="qeu7uo7m",PRESET="products";
+const $=id=>document.getElementById(id);
+let data={products:[],categories:[]},editId=null,newImg=null;
+
+function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";setTimeout(()=>m.style.display="none",2500)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function thumb(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_120,h_120,c_fill/")}
+
+async function save(){await setDoc(ref,{products:data.products,categories:data.categories,updated:Date.now()});toast("اتحفظ ✓")}
+async function load(){
+  const s=await getDoc(ref);
+  if(s.exists()){const d=s.data();data={products:d.products||[],categories:d.categories||[]}}
+  render();
+}
+function render(){
+  $("ct").innerHTML=data.categories.length?data.categories.map(c=>`<option>${esc(c)}</option>`).join(""):"<option value=''>أضيفي قسم الأول</option>";
+  $("cats").innerHTML=data.categories.map(c=>`<span class="chip">${esc(c)}<button data-r="${esc(c)}" aria-label="تعديل">✎</button><button data-d="${esc(c)}" aria-label="حذف">×</button></span>`).join("");
+  $("cnt").textContent=data.products.length;
+  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}</small></div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
+}
+function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl"].forEach(i=>$(i).value="");$("hd").checked=false;$("prev").style.display="none"}
+
+async function resize(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+}
+async function upload(file){
+  const fd=new FormData();fd.append("file",await resize(file));fd.append("upload_preset",PRESET);
+  const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`,{method:"POST",body:fd});
+  const j=await r.json();if(!j.secure_url)throw new Error("upload");return j.secure_url;
+}
+
+$("go").onclick=async()=>{
+  $("lerr").textContent="";
+  try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
+  catch(e){$("lerr").textContent="الإيميل أو الباسورد غلط. جربي تاني."}
+};
+$("out").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{
+  $("login").classList.toggle("hide",!!u);$("panel").classList.toggle("hide",!u);$("out").classList.toggle("hide",!u);
+  if(u){try{await load()}catch(e){toast("مش قادر يقرأ البيانات. تأكدي من قواعد Firestore.")}}
+});
+
+$("fl").onchange=e=>{const f=e.target.files[0];if(f){const p=$("prev");p.src=URL.createObjectURL(f);p.style.display="block"}};
+$("sv").onclick=async()=>{
+  const name=$("nm").value.trim(),cat=$("ct").value,price=parseFloat($("pr").value);
+  if(!name||!cat||isNaN(price)){toast("اكتبي الاسم واختاري القسم واكتبي السعر");return}
+  const b=$("sv");b.disabled=true;b.textContent="جاري الحفظ...";
+  try{
+    const f=$("fl").files[0];let img=editId?(data.products.find(p=>p.id===editId)||{}).img:"";
+    if(f)img=await upload(f);
+    const item={id:editId||Date.now().toString(36),name,cat,price,img:img||"",hidden:$("hd").checked};
+    if(editId)data.products=data.products.map(p=>p.id===editId?item:p);else data.products.unshift(item);
+    await save();reset();render();
+  }catch(e){toast("حصلت مشكلة. جربي تاني.")}
+  b.disabled=false;b.textContent="حفظ المنتج";
+};
+$("cn").onclick=reset;
+$("list").onclick=async e=>{
+  const t=e.target,id=t.dataset.e||t.dataset.h||t.dataset.x;if(!id)return;
+  const p=data.products.find(x=>x.id===id);
+  if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;scrollTo({top:0,behavior:"smooth"})}
+  else if(t.dataset.h){p.hidden=!p.hidden;await save();render()}
+  else if(t.dataset.x&&confirm("حذف المنتج ده نهائيًا؟")){data.products=data.products.filter(x=>x.id!==id);await save();render()}
+};
+$("ac").onclick=async()=>{
+  const c=$("nc").value.trim();if(!c||data.categories.includes(c))return;
+  data.categories.push(c);$("nc").value="";await save();render();
+};
+$("cats").onclick=async e=>{
+  const d=e.target.dataset.d,r=e.target.dataset.r;
+  if(d){if(data.products.some(p=>p.cat===d)){toast("فيه منتجات في القسم ده. انقليها الأول.");return}
+    if(confirm("حذف القسم؟")){data.categories=data.categories.filter(c=>c!==d);await save();render()}}
+  if(r){const n=(prompt("الاسم الجديد للقسم",r)||"").trim();if(!n||n===r)return;
+    data.categories=data.categories.map(c=>c===r?n:c);data.products.forEach(p=>{if(p.cat===r)p.cat=n});await save();render()}
+};
+</script>
+</body>
+</html>

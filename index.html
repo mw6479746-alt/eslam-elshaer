@@ -120,21 +120,9 @@ footer a{color:var(--gold2)}
 <script>
 var WHATSAPP="201030147141";
 // منتجات تجريبية - هتتغير من لوحة التحكم بعد ربط Firebase
-var PRODUCTS=[
-{id:1,name:"بروتين كيراتين برازيلي 1 لتر",cat:"بروتينات الشعر",price:850},
-{id:2,name:"بروتين الكولاجين للشعر التالف",cat:"بروتينات الشعر",price:720},
-{id:3,name:"مجموعة عناية بالشعر (شامبو + ماسك + سيرم)",cat:"مجموعات العناية",price:540},
-{id:4,name:"مجموعة عناية للشعر المصبوغ",cat:"مجموعات العناية",price:610},
-{id:5,name:"كريم ترميم عميق للشعر",cat:"ترميم الشعر",price:320},
-{id:6,name:"علاج ترميم الأطراف المتقصفة",cat:"ترميم الشعر",price:280},
-{id:7,name:"أمبولات فيتامين للشعر (علبة 12)",cat:"أمبولات",price:260},
-{id:8,name:"أمبولات منع التساقط (علبة 10)",cat:"أمبولات",price:310},
-{id:9,name:"استشوار احترافي 2200 وات",cat:"استشوارات ومكاوي",price:1450},
-{id:10,name:"مكواة شعر سيراميك",cat:"استشوارات ومكاوي",price:1250},
-{id:11,name:"طقم فرش وأمشاط للصالون",cat:"مستلزمات البيوتي سنتر",price:390},
-{id:12,name:"كابات وبرانيس للصبغة (عبوة)",cat:"مستلزمات البيوتي سنتر",price:150}
-];
-var cats=["الكل"].concat(PRODUCTS.map(function(p){return p.cat}).filter(function(v,i,a){return a.indexOf(v)===i}));
+var PRODUCTS=[];var cats=["الكل"];
+function img(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_500/")}
+window.setCatalog=function(l,c){PRODUCTS=l.filter(function(p){return !p.hidden});cats=["الكل"].concat(c);renderChips();renderGrid();renderCart()};
 var state={cat:"الكل",q:"",cart:{}};
 try{var s=localStorage.getItem("es-cart");if(s)state.cart=JSON.parse(s)||{}}catch(e){}
 function save(){try{localStorage.setItem("es-cart",JSON.stringify(state.cart))}catch(e){}}
@@ -144,7 +132,7 @@ function renderChips(){$("chips").innerHTML=cats.map(function(c){return '<button
 function renderGrid(){
   var list=PRODUCTS.filter(function(p){return (state.cat==="الكل"||p.cat===state.cat)&&p.name.indexOf(state.q)>-1});
   $("grid").innerHTML=list.length?list.map(function(p){
-    return '<article class="card"><div class="thumb"><i>'+p.cat+'</i></div><div class="info"><span class="name">'+p.name+'</span><span class="price">'+fmt(p.price)+'</span><button class="add gold" data-id="'+p.id+'">أضيفي للسلة</button></div></article>';
+    return '<article class="card"><div class="thumb"'+(p.img?' style="background:url(\''+img(p.img)+'\') center/cover"':'')+'><i>'+p.cat+'</i></div><div class="info"><span class="name">'+p.name+'</span><span class="price">'+fmt(p.price)+'</span><button class="add gold" data-id="'+p.id+'">أضيفي للسلة</button></div></article>';
   }).join(""):'<div class="empty">مفيش منتجات بالاسم ده. جربي كلمة تانية أو اختاري قسم.</div>';
 }
 function cartLines(){
@@ -175,6 +163,12 @@ $("send").onclick=function(){
   window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(msg),"_blank");
 };
 renderChips();renderGrid();renderCart();
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBfDWG6PfSIK-NndQKW-r4BUzIL-A6DOQA",authDomain:"eslam-elshaer.firebaseapp.com",projectId:"eslam-elshaer",storageBucket:"eslam-elshaer.firebasestorage.app",messagingSenderId:"843791177066",appId:"1:843791177066:web:ccde548e58de7b08484113"});
+try{const s=await getDoc(doc(getFirestore(app),"catalog","main"));if(s.exists()){const d=s.data();window.setCatalog(d.products||[],d.categories||[])}}catch(e){console.warn(e)}
 </script>
 </body>
 </html>
