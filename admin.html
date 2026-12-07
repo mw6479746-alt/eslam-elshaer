@@ -57,6 +57,7 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
     <img id="prev" alt="">
     <label><input id="rm" type="checkbox">إزالة الصورة الحالية</label>
     <label><input id="hd" type="checkbox">إخفاء المنتج من الموقع (مثلًا لو خلص)</label>
+    <label><input id="ft" type="checkbox">منتج مختار (يظهر في قسم "مختارات" في الصفحة الرئيسية)</label>
     <button class="p" id="sv">حفظ المنتج</button>
     <button class="s" id="cn" style="margin-inline-start:8px">إلغاء</button>
   </div>
@@ -119,9 +120,9 @@ function render(){
   $("lgp").innerHTML=data.logo?`<img src="${esc(thumb(data.logo))}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`:"<small>الشعار الافتراضي (اللي اتحط مع الموقع)</small>";
   $("rvl").innerHTML=data.reviews.map(r=>`<div><img src="${esc(thumb(r.img))}" alt=""><button data-v="${r.id}" aria-label="حذف">×</button></div>`).join("");
   $("cnt").textContent=data.products.length;
-  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
+  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}${p.featured?" · ⭐ مختار":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
 }
-function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds"].forEach(i=>$(i).value="");$("hd").checked=false;$("rm").checked=false;$("prev").style.display="none"}
+function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds"].forEach(i=>$(i).value="");$("hd").checked=false;$("ft").checked=false;$("rm").checked=false;$("prev").style.display="none"}
 
 async function resize(file,mx=1200){
   const bmp=await createImageBitmap(file),k=Math.min(1,mx/Math.max(bmp.width,bmp.height));
@@ -154,7 +155,7 @@ $("sv").onclick=async()=>{
   try{
     const f=$("fl").files[0];let img=editId?(data.products.find(p=>p.id===editId)||{}).img:"";
     if(f)img=await upload(f);else if($("rm").checked)img="";
-    const item={id:editId||Date.now().toString(36),name,cat,price,desc:$("ds").value.trim(),img:img||"",hidden:$("hd").checked};
+    const item={id:editId||Date.now().toString(36),name,cat,price,desc:$("ds").value.trim(),img:img||"",hidden:$("hd").checked,featured:$("ft").checked};
     if(editId)data.products=data.products.map(p=>p.id===editId?item:p);else data.products.unshift(item);
     await save();reset();render();
   }catch(e){toast("حصلت مشكلة. جربي تاني.")}
@@ -164,7 +165,7 @@ $("cn").onclick=reset;
 $("list").onclick=async e=>{
   const t=e.target,id=t.dataset.e||t.dataset.h||t.dataset.x;if(!id)return;
   const p=data.products.find(x=>x.id===id);
-  if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;$("ds").value=p.desc||"";$("rm").checked=false;if(p.img){$("prev").src=thumb(p.img);$("prev").style.display="block"}else $("prev").style.display="none";scrollTo({top:0,behavior:"smooth"})}
+  if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;$("ft").checked=!!p.featured;$("ds").value=p.desc||"";$("rm").checked=false;if(p.img){$("prev").src=thumb(p.img);$("prev").style.display="block"}else $("prev").style.display="none";scrollTo({top:0,behavior:"smooth"})}
   else if(t.dataset.h){p.hidden=!p.hidden;await save();render()}
   else if(t.dataset.x&&confirm("حذف المنتج ده نهائيًا؟")){data.products=data.products.filter(x=>x.id!==id);await save();render()}
 };
