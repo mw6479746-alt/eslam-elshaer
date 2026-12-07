@@ -44,6 +44,7 @@ header{position:sticky;top:0;z-index:10;background:var(--black);border-bottom:2p
 .thumb i{font-style:normal;font-size:.75rem;background:var(--gold2);color:#1a1204;border-radius:999px;padding:1px 10px}
 .info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .name{font-weight:700}
+.desc{font-size:.85rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .price{color:var(--gold);font-weight:700;margin-top:auto;font-size:1.05rem}
 :root:not([data-theme="dark"]) .price{color:#9a7414}
 .add{margin-top:8px;border:0;border-radius:10px;padding:8px;font-weight:700}
@@ -122,7 +123,8 @@ var WHATSAPP="201030147141";
 // منتجات تجريبية - هتتغير من لوحة التحكم بعد ربط Firebase
 var PRODUCTS=[];var cats=["الكل"];
 function img(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_500/")}
-window.setCatalog=function(l,c){PRODUCTS=l.filter(function(p){return !p.hidden});cats=["الكل"].concat(c);renderChips();renderGrid();renderCart()};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+window.setCatalog=function(l,c,s){if(s&&s.logo)document.documentElement.style.setProperty("--logo","url('"+img(s.logo)+"')");PRODUCTS=l.filter(function(p){return !p.hidden});cats=["الكل"].concat(c);renderChips();renderGrid();renderCart()};
 var state={cat:"الكل",q:"",cart:{}};
 try{var s=localStorage.getItem("es-cart");if(s)state.cart=JSON.parse(s)||{}}catch(e){}
 function save(){try{localStorage.setItem("es-cart",JSON.stringify(state.cart))}catch(e){}}
@@ -132,7 +134,7 @@ function renderChips(){$("chips").innerHTML=cats.map(function(c){return '<button
 function renderGrid(){
   var list=PRODUCTS.filter(function(p){return (state.cat==="الكل"||p.cat===state.cat)&&p.name.indexOf(state.q)>-1});
   $("grid").innerHTML=list.length?list.map(function(p){
-    return '<article class="card"><div class="thumb"'+(p.img?' style="background:url(\''+img(p.img)+'\') center/cover"':'')+'><i>'+p.cat+'</i></div><div class="info"><span class="name">'+p.name+'</span><span class="price">'+fmt(p.price)+'</span><button class="add gold" data-id="'+p.id+'">أضيفي للسلة</button></div></article>';
+    return '<article class="card"><div class="thumb"'+(p.img?' style="background:url(\''+img(p.img)+'\') center/cover"':'')+'><i>'+p.cat+'</i></div><div class="info"><span class="name">'+p.name+'</span>'+(p.desc?'<span class="desc">'+esc(p.desc)+'</span>':'')+'<span class="price">'+fmt(p.price)+'</span><button class="add gold" data-id="'+p.id+'">أضيفي للسلة</button></div></article>';
   }).join(""):'<div class="empty">مفيش منتجات بالاسم ده. جربي كلمة تانية أو اختاري قسم.</div>';
 }
 function cartLines(){
@@ -168,7 +170,7 @@ renderChips();renderGrid();renderCart();
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBfDWG6PfSIK-NndQKW-r4BUzIL-A6DOQA",authDomain:"eslam-elshaer.firebaseapp.com",projectId:"eslam-elshaer",storageBucket:"eslam-elshaer.firebasestorage.app",messagingSenderId:"843791177066",appId:"1:843791177066:web:ccde548e58de7b08484113"});
-try{const s=await getDoc(doc(getFirestore(app),"catalog","main"));if(s.exists()){const d=s.data();window.setCatalog(d.products||[],d.categories||[])}}catch(e){console.warn(e)}
+try{const s=await getDoc(doc(getFirestore(app),"catalog","main"));if(s.exists()){const d=s.data();window.setCatalog(d.products||[],d.categories||[],d)}}catch(e){console.warn(e)}
 </script>
 </body>
 </html>
