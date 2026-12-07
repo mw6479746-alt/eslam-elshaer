@@ -32,6 +32,7 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
 #msg{position:fixed;bottom:16px;inset-inline:16px;background:var(--black);color:var(--gold2);padding:12px;border-radius:12px;text-align:center;display:none}
 #prev{max-width:120px;border-radius:10px;margin-top:8px;display:none}
 .rvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}.rvg div{position:relative}.rvg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.rvg button{position:absolute;top:4px;inset-inline-start:4px;background:#c0392b;color:#fff;border:0;border-radius:50%;width:24px;height:24px;cursor:pointer}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .hide{display:none}
 </style>
 </head>
@@ -53,6 +54,10 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
     <label>القسم</label><select id="ct"></select>
     <label>السعر (ج.م)</label><input id="pr" type="number" inputmode="decimal" min="0">
     <label>وصف المنتج (بيظهر للزباين)</label><textarea id="ds" rows="3" placeholder="اكتبي شرح المنتج وفوايده"></textarea>
+    <label>وزن العبوة الكاملة بالجرام (للبروتينات: 1000. سيبيها فاضية لو مش بيتباع بالجرام)</label><input id="gz" type="number" inputmode="numeric" min="0">
+    <label>سعر الجرام اللي هيظهر للعميلة (لازم تكتبيه لو وزن العبوة مكتوب)</label><input id="gp" type="number" inputmode="decimal" min="0" step="any">
+    <label>القطع المنفصلة للمجموعات: اكتبي سعر كل قطعة (واتركي الخانة فاضية لو القطعة مش بتتباع لوحدها)</label>
+    <div class="g2"><div><label>سعر الشامبو</label><input id="pp0" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر البلسم</label><input id="pp1" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر حمام الكريم</label><input id="pp2" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر السيرم</label><input id="pp3" type="number" inputmode="decimal" min="0" step="any"></div></div>
     <label>صورة المنتج</label><input id="fl" type="file" accept="image/*">
     <img id="prev" alt="">
     <label><input id="rm" type="checkbox">إزالة الصورة الحالية</label>
@@ -66,6 +71,16 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
     <h2>الأقسام</h2>
     <div class="add"><input id="nc" placeholder="اسم قسم جديد"><button class="s" id="ac">إضافة</button></div>
     <div class="chips" id="cats"></div>
+  </div>
+
+  <div class="box">
+    <h2>ضبط قسم كامل دفعة واحدة</h2>
+    <label>القسم</label><select id="bc"></select>
+    <label>وزن العبوة بالجرام (اتركيه فاضي لو مش عايزة تغيريه)</label><input id="bgz" type="number" inputmode="numeric">
+    <label>سعر الجرام (اختياري)</label><input id="bgp" type="number" inputmode="decimal" step="any">
+    <label>أسعار القطع (اتركي اللي مش عايزة تغيريه فاضي)</label>
+    <div class="g2"><div><label>الشامبو</label><input id="bp0" type="number" inputmode="decimal" step="any"></div><div><label>البلسم</label><input id="bp1" type="number" inputmode="decimal" step="any"></div><div><label>حمام الكريم</label><input id="bp2" type="number" inputmode="decimal" step="any"></div><div><label>السيرم</label><input id="bp3" type="number" inputmode="decimal" step="any"></div></div>
+    <button class="s" id="bap" style="margin-top:10px">تطبيق على كل منتجات القسم</button>
   </div>
 
   <div class="box">
@@ -107,8 +122,11 @@ let data={products:[],categories:[],logo:"",reviews:[]},editId=null,newImg=null;
 function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";setTimeout(()=>m.style.display="none",2500)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function thumb(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_120,h_120,c_fill/")}
+const PN=["شامبو","بلسم","حمام كريم","سيرم"];
+function partsFrom(pre){return PN.map((n,i)=>({n,p:parseFloat($(pre+i).value)})).filter(x=>x.p>0)}
+function fillParts(pre,arr){PN.forEach((n,i)=>{const f=(arr||[]).find(x=>x.n===n);$(pre+i).value=f?f.p:""})}
 
-async function save(){await setDoc(ref,{products:data.products,categories:data.categories,logo:data.logo||"",reviews:data.reviews||[],updated:Date.now()});toast("اتحفظ ✓")}
+async function save(){await setDoc(ref,JSON.parse(JSON.stringify({products:data.products,categories:data.categories,logo:data.logo||"",reviews:data.reviews||[],updated:Date.now()})));toast("اتحفظ ✓")}
 async function load(){
   const s=await getDoc(ref);
   if(s.exists()){const d=s.data();data={products:d.products||[],categories:d.categories||[],logo:d.logo||"",reviews:d.reviews||[]}}
@@ -116,13 +134,14 @@ async function load(){
 }
 function render(){
   $("ct").innerHTML=data.categories.length?data.categories.map(c=>`<option>${esc(c)}</option>`).join(""):"<option value=''>أضيفي قسم الأول</option>";
+  $("bc").innerHTML=data.categories.map(c=>`<option>${esc(c)}</option>`).join("");
   $("cats").innerHTML=data.categories.map(c=>`<span class="chip">${esc(c)}<button data-r="${esc(c)}" aria-label="تعديل">✎</button><button data-d="${esc(c)}" aria-label="حذف">×</button></span>`).join("");
   $("lgp").innerHTML=data.logo?`<img src="${esc(thumb(data.logo))}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`:"<small>الشعار الافتراضي (اللي اتحط مع الموقع)</small>";
   $("rvl").innerHTML=data.reviews.map(r=>`<div><img src="${esc(thumb(r.img))}" alt=""><button data-v="${r.id}" aria-label="حذف">×</button></div>`).join("");
   $("cnt").textContent=data.products.length;
-  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}${p.featured?" · ⭐ مختار":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
+  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}${p.featured?" · ⭐ مختار":""}${p.gsz?" · بالجرام":""}${(p.parts||[]).length?" · قطع":""}${p.gsz&&!p.gprice?" · ⚠ بدون سعر جرام":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
 }
-function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds"].forEach(i=>$(i).value="");$("hd").checked=false;$("fe").checked=false;$("rm").checked=false;$("prev").style.display="none"}
+function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds","gz","gp","pp0","pp1","pp2","pp3"].forEach(i=>$(i).value="");$("hd").checked=false;$("fe").checked=false;$("rm").checked=false;$("prev").style.display="none"}
 
 async function resize(file,mx=1200){
   const bmp=await createImageBitmap(file),k=Math.min(1,mx/Math.max(bmp.width,bmp.height));
@@ -151,11 +170,13 @@ $("fl").onchange=e=>{const f=e.target.files[0];if(f){const p=$("prev");p.src=URL
 $("sv").onclick=async()=>{
   const name=$("nm").value.trim(),cat=$("ct").value,price=parseFloat($("pr").value);
   if(!name||!cat||isNaN(price)){toast("اكتبي الاسم واختاري القسم واكتبي السعر");return}
+  const gz=parseFloat($("gz").value)||0,gp=parseFloat($("gp").value)||0;
+  if(gz>0&&gp<=0){toast("اكتبي سعر الجرام لأن وزن العبوة مكتوب");return}
   const b=$("sv");b.disabled=true;b.textContent="جاري الحفظ...";
   try{
     const f=$("fl").files[0];let img=editId?(data.products.find(p=>p.id===editId)||{}).img:"";
     if(f)img=await upload(f);else if($("rm").checked)img="";
-    const item={id:editId||Date.now().toString(36),name,cat,price,desc:$("ds").value.trim(),img:img||"",hidden:$("hd").checked,featured:$("fe").checked};
+    const item={id:editId||Date.now().toString(36),name,cat,price,desc:$("ds").value.trim(),img:img||"",hidden:$("hd").checked,featured:$("fe").checked,gsz:gz,gprice:gp,parts:partsFrom("pp")};
     if(editId)data.products=data.products.map(p=>p.id===editId?item:p);else data.products.unshift(item);
     await save();reset();render();
   }catch(e){console.error(e);toast("حصلت مشكلة: "+(e.code||e.message||e))}
@@ -165,7 +186,7 @@ $("cn").onclick=reset;
 $("list").onclick=async e=>{
   const t=e.target,id=t.dataset.e||t.dataset.h||t.dataset.x;if(!id)return;
   const p=data.products.find(x=>x.id===id);
-  if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;$("fe").checked=!!p.featured;$("ds").value=p.desc||"";$("rm").checked=false;if(p.img){$("prev").src=thumb(p.img);$("prev").style.display="block"}else $("prev").style.display="none";scrollTo({top:0,behavior:"smooth"})}
+  if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;$("fe").checked=!!p.featured;$("gz").value=p.gsz||"";$("gp").value=p.gprice||"";fillParts("pp",p.parts);$("ds").value=p.desc||"";$("rm").checked=false;if(p.img){$("prev").src=thumb(p.img);$("prev").style.display="block"}else $("prev").style.display="none";scrollTo({top:0,behavior:"smooth"})}
   else if(t.dataset.h){p.hidden=!p.hidden;await save();render()}
   else if(t.dataset.x&&confirm("حذف المنتج ده نهائيًا؟")){data.products=data.products.filter(x=>x.id!==id);await save();render()}
 };
@@ -188,18 +209,28 @@ $("rvb").onclick=async()=>{
   b.disabled=false;b.textContent="رفع الصور";
 };
 $("rvl").onclick=async e=>{const id=e.target.dataset.v;if(id&&confirm("حذف الصورة دي؟")){data.reviews=data.reviews.filter(r=>r.id!==id);await save();render()}};
+$("bap").onclick=async()=>{
+  const c=$("bc").value;if(!c)return;
+  const z=parseFloat($("bgz").value),g=parseFloat($("bgp").value),pt=partsFrom("bp");
+  if(!z&&!g&&!pt.length){toast("اكتبي حاجة تتطبق الأول");return}
+  if(z&&!g&&!confirm("مكتبتيش سعر الجرام. المنتجات اللي من غير سعر جرام هيتحسب لها من سعر العبوة ÷ الوزن. تكمّلي؟"))return;
+  if(!confirm("تطبيق على كل منتجات قسم "+c+"؟"))return;
+  let n=0;data.products.forEach(p=>{if(p.cat!==c)return;if(z)p.gsz=z;if(g)p.gprice=g;if(pt.length)p.parts=pt;n++});
+  await save();render();toast("اتطبق على "+n+" منتج");["bgz","bgp","bp0","bp1","bp2","bp3"].forEach(i=>$(i).value="");
+};
 $("imb").onclick=async()=>{
   const f=$("imf").files[0];if(!f){toast("اختاري الملف الأول");return}
   try{
-    const j=JSON.parse(await f.text());let n=0;
+    const j=JSON.parse(await f.text());let n=0,u=0;
     (j.categories||[]).forEach(c=>{if(!data.categories.includes(c))data.categories.push(c)});
     (j.products||[]).forEach(p=>{
       if(!p.name||!p.cat)return;
       if(!data.categories.includes(p.cat))data.categories.push(p.cat);
-      if(data.products.some(x=>x.name===p.name&&x.cat===p.cat))return;
-      data.products.push({id:Date.now().toString(36)+(n++),name:p.name,cat:p.cat,price:Number(p.price)||0,desc:p.desc||"",img:p.img||"",hidden:!!p.hidden});
+      const ex=data.products.find(x=>x.name===p.name&&x.cat===p.cat);
+      if(ex){let ch=false;["gsz","gprice","parts","desc","featured"].forEach(k=>{if(p[k]!==undefined&&p[k]!==""&&JSON.stringify(p[k])!==JSON.stringify(ex[k])){ex[k]=p[k];ch=true}});if(ch)u++;return}
+      data.products.push({id:Date.now().toString(36)+(n++),name:p.name,cat:p.cat,price:Number(p.price)||0,desc:p.desc||"",img:p.img||"",hidden:!!p.hidden,featured:!!p.featured,gsz:p.gsz||0,gprice:p.gprice||0,parts:p.parts||[]});
     });
-    await save();render();toast("تم استيراد "+n+" منتج");$("imf").value="";
+    await save();render();toast("تم استيراد "+n+" منتج وتحديث "+u);$("imf").value="";
   }catch(e){toast("الملف مش مظبوط")}
 };
 $("cats").onclick=async e=>{
