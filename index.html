@@ -224,7 +224,9 @@ function fmt(n){return num(n)+" ج.م"}
 function vis(){return P.filter(function(p){return !p.hidden})}
 function pic(p,w){return p.img?'<img loading="lazy" alt="" src="'+esc(im(p.img,w))+'">':'<span class="ph"></span>'}
 function wam(t){return "https://wa.me/"+WA+"?text="+encodeURIComponent(t)}
-function hasOpt(p){return !!(p.gsz||(p.parts&&p.parts.length))}
+function gpOn(p){return p.gprice>0}
+function gsz(p){return p.gsz>0?p.gsz:1000}
+function hasOpt(p){return !!(gpOn(p)||(p.parts&&p.parts.length))}
 function byId(id){return P.filter(function(x){return String(x.id)===String(id)})[0]}
 
 /* مختارات */
@@ -268,19 +270,19 @@ function paint(){
 
 /* تفاصيل المنتج */
 var OM="full";
-function optMode(p){return p.gsz?"g":(p.parts&&p.parts.length?"p":"")}
+function optMode(p){return gpOn(p)?"g":(p.parts&&p.parts.length?"p":"")}
 function optsHtml(p){
   var m=optMode(p);if(!m)return "";
-  if(m==="g"){var gp=p.gprice||p.price/p.gsz;
-    return '<div class="seg"><button data-m="full" class="on">عبوة كاملة ('+num(p.gsz)+' جم)</button><button data-m="g">بالجرام</button></div><div id="gbox" hidden><input id="gin" type="number" inputmode="numeric" min="1" placeholder="اكتبي عدد الجرامات"><div class="chips">'+[100,250,500,750].filter(function(g){return g<p.gsz}).map(function(g){return '<button data-g="'+g+'">'+g+' جم</button>'}).join("")+'</div><p class="note">سعر الجرام: '+num(Math.round(gp*100)/100)+' ج.م</p></div>';
+  if(m==="g"){var gp=p.gprice,gz=gsz(p);
+    return '<div class="seg"><button data-m="full" class="on">عبوة كاملة ('+num(gz)+' جم)</button><button data-m="g">بالجرام</button></div><div id="gbox" hidden><input id="gin" type="number" inputmode="numeric" min="1" placeholder="اكتبي عدد الجرامات"><div class="chips">'+[100,250,500,750].filter(function(g){return g<gz}).map(function(g){return '<button data-g="'+g+'">'+g+' جم</button>'}).join("")+'</div><p class="note">سعر الجرام: '+num(Math.round(gp*100)/100)+' ج.م</p></div>';
   }
   return '<div class="seg"><button data-m="full" class="on">المجموعة كاملة</button><button data-m="p">قطع منفصلة</button></div><div id="pbox" hidden>'+p.parts.map(function(x,i){return '<label class="pk"><input type="checkbox" data-i="'+i+'"><span>'+esc(x.n)+'</span><b>'+fmt(x.p)+'</b></label>'}).join("")+'</div>';
 }
 function calc(){
   var p=S.cur,v={u:p.price,l:"",k:""};
-  if(OM==="g"){var g=parseInt($("gin").value)||0;if(g<=0)return null;v.u=Math.round(g*(p.gprice||p.price/p.gsz));v.l=g+" جرام";v.k="g"+g}
+  if(OM==="g"){var g=parseInt($("gin").value)||0;if(g<=0)return null;v.u=Math.round(g*p.gprice);v.l=g+" جرام";v.k="g"+g}
   else if(OM==="p"){var a=[];[].forEach.call($("pbox").querySelectorAll("input:checked"),function(c){a.push(+c.getAttribute("data-i"))});if(!a.length)return null;v.u=a.reduce(function(s,i){return s+p.parts[i].p},0);v.l="قطع: "+a.map(function(i){return p.parts[i].n}).join(" + ");v.k="p"+a.join(",")}
-  else if(p.gsz)v.l="عبوة كاملة ("+num(p.gsz)+" جم)";
+  else if(gpOn(p))v.l="عبوة كاملة ("+num(gsz(p))+" جم)";
   else if(p.parts&&p.parts.length)v.l="المجموعة كاملة";
   return v;
 }

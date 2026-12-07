@@ -20,11 +20,11 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);borde
 input[type=checkbox]{width:auto;margin-inline-end:6px}
 button.p{background:linear-gradient(135deg,var(--gold2),var(--gold));border:0;border-radius:10px;padding:11px 20px;font-weight:700;font:inherit;font-weight:700;cursor:pointer;margin-top:14px}
 button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
-.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
 .row img,.row .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2d2410;flex:none}
 .row div.t{flex:1;min-width:0}
 .row small{color:var(--muted)}
-.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{background:var(--bg);border:1px solid var(--gold);border-radius:999px;padding:2px 6px 2px 12px;display:flex;gap:6px;align-items:center}
 .chip button{border:0;background:none;cursor:pointer;font:inherit}
@@ -33,6 +33,8 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
 #prev{max-width:120px;border-radius:10px;margin-top:8px;display:none}
 .rvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}.rvg div{position:relative}.rvg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.rvg button{position:absolute;top:4px;inset-inline-start:4px;background:#c0392b;color:#fff;border:0;border-radius:50%;width:24px;height:24px;cursor:pointer}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.mv{display:flex;flex-direction:column;gap:4px}.mv button{width:34px;height:30px;padding:0}.mv button:disabled{opacity:.3;cursor:default}
+.hint{color:var(--muted);font-size:.85rem;margin:8px 0 0}
 .hide{display:none}
 </style>
 </head>
@@ -54,8 +56,8 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
     <label>القسم</label><select id="ct"></select>
     <label>السعر (ج.م)</label><input id="pr" type="number" inputmode="decimal" min="0">
     <label>وصف المنتج (بيظهر للزباين)</label><textarea id="ds" rows="3" placeholder="اكتبي شرح المنتج وفوايده"></textarea>
-    <label>وزن العبوة الكاملة بالجرام (للبروتينات: 1000. سيبيها فاضية لو مش بيتباع بالجرام)</label><input id="gz" type="number" inputmode="numeric" min="0">
-    <label>سعر الجرام اللي هيظهر للعميلة (لازم تكتبيه لو وزن العبوة مكتوب)</label><input id="gp" type="number" inputmode="decimal" min="0" step="any">
+    <label>وزن العبوة بالجرام (اختياري. لو سيبتيه فاضي بيتحسب 1000)</label><input id="gz" type="number" inputmode="numeric" min="0">
+    <label>سعر الجرام اللي هيظهر للعميلة (لو سيبتيه فاضي، خيار الجرامات مش هيظهر للمنتج ده)</label><input id="gp" type="number" inputmode="decimal" min="0" step="any">
     <label>القطع المنفصلة للمجموعات: اكتبي سعر كل قطعة (واتركي الخانة فاضية لو القطعة مش بتتباع لوحدها)</label>
     <div class="g2"><div><label>سعر الشامبو</label><input id="pp0" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر البلسم</label><input id="pp1" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر حمام الكريم</label><input id="pp2" type="number" inputmode="decimal" min="0" step="any"></div><div><label>سعر السيرم</label><input id="pp3" type="number" inputmode="decimal" min="0" step="any"></div></div>
     <label>صورة المنتج</label><input id="fl" type="file" accept="image/*">
@@ -68,6 +70,14 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
   </div>
 
   <div class="box">
+    <h2>المنتجات (<span id="cnt">0</span>)</h2>
+    <label>اعرضي منتجات قسم</label><select id="fc"></select>
+    <input id="ls" type="search" placeholder="ابحثي باسم المنتج" style="margin-top:8px">
+    <p class="hint" id="lh"></p>
+    <div id="list"></div>
+  </div>
+
+  <div class="box">
     <h2>الأقسام</h2>
     <div class="add"><input id="nc" placeholder="اسم قسم جديد"><button class="s" id="ac">إضافة</button></div>
     <div class="chips" id="cats"></div>
@@ -76,8 +86,8 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
   <div class="box">
     <h2>ضبط قسم كامل دفعة واحدة</h2>
     <label>القسم</label><select id="bc"></select>
-    <label>وزن العبوة بالجرام (اتركيه فاضي لو مش عايزة تغيريه)</label><input id="bgz" type="number" inputmode="numeric">
-    <label>سعر الجرام (اختياري)</label><input id="bgp" type="number" inputmode="decimal" step="any">
+    <label>وزن العبوة بالجرام (اختياري، اتركيه فاضي لو مش عايزة تغيريه)</label><input id="bgz" type="number" inputmode="numeric">
+    <label>سعر الجرام (اللي هيظهر للعميلة. اتركيه فاضي لو مش عايزة تغيريه)</label><input id="bgp" type="number" inputmode="decimal" step="any">
     <label>أسعار القطع (اتركي اللي مش عايزة تغيريه فاضي)</label>
     <div class="g2"><div><label>الشامبو</label><input id="bp0" type="number" inputmode="decimal" step="any"></div><div><label>البلسم</label><input id="bp1" type="number" inputmode="decimal" step="any"></div><div><label>حمام الكريم</label><input id="bp2" type="number" inputmode="decimal" step="any"></div><div><label>السيرم</label><input id="bp3" type="number" inputmode="decimal" step="any"></div></div>
     <button class="s" id="bap" style="margin-top:10px">تطبيق على كل منتجات القسم</button>
@@ -104,7 +114,7 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
     <button class="s" id="imb" style="margin-top:10px">استيراد</button>
   </div>
 
-  <div class="box"><h2>المنتجات (<span id="cnt">0</span>)</h2><div id="list"></div></div>
+  
 </div>
 </main>
 <div id="msg" role="status"></div>
@@ -117,7 +127,7 @@ const app=initializeApp({apiKey:"AIzaSyBfDWG6PfSIK-NndQKW-r4BUzIL-A6DOQA",authDo
 const db=getFirestore(app),auth=getAuth(app),ref=doc(db,"catalog","main");
 const CLOUD="qeu7uo7m",PRESET="products";
 const $=id=>document.getElementById(id);
-let data={products:[],categories:[],logo:"",reviews:[]},editId=null,newImg=null;
+let data={products:[],categories:[],logo:"",reviews:[]},editId=null,newImg=null,flt="",q="";
 
 function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";setTimeout(()=>m.style.display="none",2500)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -133,13 +143,21 @@ async function load(){
   render();
 }
 function render(){
+  const prevCt=$("ct").value;
   $("ct").innerHTML=data.categories.length?data.categories.map(c=>`<option>${esc(c)}</option>`).join(""):"<option value=''>أضيفي قسم الأول</option>";
+  if(data.categories.includes(prevCt))$("ct").value=prevCt;
+  if(flt&&!data.categories.includes(flt))flt="";
+  $("fc").innerHTML='<option value="">كل الأقسام</option>'+data.categories.map(c=>`<option>${esc(c)}</option>`).join("");$("fc").value=flt;
   $("bc").innerHTML=data.categories.map(c=>`<option>${esc(c)}</option>`).join("");
   $("cats").innerHTML=data.categories.map(c=>`<span class="chip">${esc(c)}<button data-r="${esc(c)}" aria-label="تعديل">✎</button><button data-d="${esc(c)}" aria-label="حذف">×</button></span>`).join("");
   $("lgp").innerHTML=data.logo?`<img src="${esc(thumb(data.logo))}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`:"<small>الشعار الافتراضي (اللي اتحط مع الموقع)</small>";
   $("rvl").innerHTML=data.reviews.map(r=>`<div><img src="${esc(thumb(r.img))}" alt=""><button data-v="${r.id}" aria-label="حذف">×</button></div>`).join("");
-  $("cnt").textContent=data.products.length;
-  $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}${p.featured?" · ⭐ مختار":""}${p.gsz?" · بالجرام":""}${(p.parts||[]).length?" · قطع":""}${p.gsz&&!p.gprice?" · ⚠ بدون سعر جرام":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
+  const inCat=flt?data.products.filter(p=>p.cat===flt):data.products;
+  const shown=q?inCat.filter(p=>p.name.includes(q)):inCat;
+  const canMove=!!flt&&!q;
+  $("cnt").textContent=shown.length;
+  $("lh").textContent=!flt?"اختاري قسم من فوق عشان تظهر منتجاته بس وتقدري ترتبيها بالأسهم.":q?"امسحي البحث عشان تقدري ترتبي المنتجات بالأسهم.":"رتّبي المنتجات بالأسهم: أول منتج هو اللي بيظهر الأول للزباين.";
+  $("list").innerHTML=shown.map((p,i)=>`<div class="row">${canMove?`<div class="mv"><button class="s" data-up="${p.id}" aria-label="لفوق" ${i===0?"disabled":""}>▲</button><button class="s" data-dn="${p.id}" aria-label="لتحت" ${i===shown.length-1?"disabled":""}>▼</button></div>`:""}${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}${p.featured?" · ⭐ مختار":""}${p.gprice>0?" · بالجرام":""}${(p.parts||[]).length?" · قطع":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||(flt?"<p>مفيش منتجات في القسم ده لسه.</p>":"<p>مفيش منتجات لسه.</p>");
 }
 function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds","gz","gp","pp0","pp1","pp2","pp3"].forEach(i=>$(i).value="");$("hd").checked=false;$("fe").checked=false;$("rm").checked=false;$("prev").style.display="none"}
 
@@ -171,20 +189,32 @@ $("sv").onclick=async()=>{
   const name=$("nm").value.trim(),cat=$("ct").value,price=parseFloat($("pr").value);
   if(!name||!cat||isNaN(price)){toast("اكتبي الاسم واختاري القسم واكتبي السعر");return}
   const gz=parseFloat($("gz").value)||0,gp=parseFloat($("gp").value)||0;
-  if(gz>0&&gp<=0){toast("اكتبي سعر الجرام لأن وزن العبوة مكتوب");return}
   const b=$("sv");b.disabled=true;b.textContent="جاري الحفظ...";
   try{
     const f=$("fl").files[0];let img=editId?(data.products.find(p=>p.id===editId)||{}).img:"";
     if(f)img=await upload(f);else if($("rm").checked)img="";
     const item={id:editId||Date.now().toString(36),name,cat,price,desc:$("ds").value.trim(),img:img||"",hidden:$("hd").checked,featured:$("fe").checked,gsz:gz,gprice:gp,parts:partsFrom("pp")};
     if(editId)data.products=data.products.map(p=>p.id===editId?item:p);else data.products.unshift(item);
+    if(flt&&flt!==cat)flt=cat;
     await save();reset();render();
   }catch(e){console.error(e);toast("حصلت مشكلة: "+(e.code||e.message||e))}
   b.disabled=false;b.textContent="حفظ المنتج";
 };
+async function move(id,dir){
+  const p=data.products.find(x=>x.id===id);if(!p)return;
+  const idx=data.products.map((x,i)=>x.cat===p.cat?i:-1).filter(i=>i>=0);
+  const pos=idx.findIndex(i=>data.products[i].id===id),to=pos+dir;
+  if(to<0||to>=idx.length)return;
+  const a=idx[pos],b=idx[to];[data.products[a],data.products[b]]=[data.products[b],data.products[a]];
+  render();
+  try{await save()}catch(e){console.error(e);toast("حصلت مشكلة في حفظ الترتيب")}
+}
+$("fc").onchange=()=>{flt=$("fc").value;render()};
+$("ls").oninput=()=>{q=$("ls").value.trim();render()};
+$("ct").onchange=()=>{flt=$("ct").value;render()};
 $("cn").onclick=reset;
 $("list").onclick=async e=>{
-  const t=e.target,id=t.dataset.e||t.dataset.h||t.dataset.x;if(!id)return;
+  const t=e.target;if(t.dataset.up){move(t.dataset.up,-1);return}if(t.dataset.dn){move(t.dataset.dn,1);return}const id=t.dataset.e||t.dataset.h||t.dataset.x;if(!id)return;
   const p=data.products.find(x=>x.id===id);
   if(t.dataset.e){editId=id;$("ft").textContent="تعديل منتج";$("nm").value=p.name;$("ct").value=p.cat;$("pr").value=p.price;$("hd").checked=!!p.hidden;$("fe").checked=!!p.featured;$("gz").value=p.gsz||"";$("gp").value=p.gprice||"";fillParts("pp",p.parts);$("ds").value=p.desc||"";$("rm").checked=false;if(p.img){$("prev").src=thumb(p.img);$("prev").style.display="block"}else $("prev").style.display="none";scrollTo({top:0,behavior:"smooth"})}
   else if(t.dataset.h){p.hidden=!p.hidden;await save();render()}
@@ -213,7 +243,6 @@ $("bap").onclick=async()=>{
   const c=$("bc").value;if(!c)return;
   const z=parseFloat($("bgz").value),g=parseFloat($("bgp").value),pt=partsFrom("bp");
   if(!z&&!g&&!pt.length){toast("اكتبي حاجة تتطبق الأول");return}
-  if(z&&!g&&!confirm("مكتبتيش سعر الجرام. المنتجات اللي من غير سعر جرام هيتحسب لها من سعر العبوة ÷ الوزن. تكمّلي؟"))return;
   if(!confirm("تطبيق على كل منتجات قسم "+c+"؟"))return;
   let n=0;data.products.forEach(p=>{if(p.cat!==c)return;if(z)p.gsz=z;if(g)p.gprice=g;if(pt.length)p.parts=pt;n++});
   await save();render();toast("اتطبق على "+n+" منتج");["bgz","bgp","bp0","bp1","bp2","bp3"].forEach(i=>$(i).value="");
