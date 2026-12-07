@@ -31,6 +31,7 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
 .add{display:flex;gap:8px}
 #msg{position:fixed;bottom:16px;inset-inline:16px;background:var(--black);color:var(--gold2);padding:12px;border-radius:12px;text-align:center;display:none}
 #prev{max-width:120px;border-radius:10px;margin-top:8px;display:none}
+.rvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}.rvg div{position:relative}.rvg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.rvg button{position:absolute;top:4px;inset-inline-start:4px;background:#c0392b;color:#fff;border:0;border-radius:50%;width:24px;height:24px;cursor:pointer}
 .hide{display:none}
 </style>
 </head>
@@ -75,6 +76,13 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
   </div>
 
   <div class="box">
+    <h2>آراء العملاء (سكرينات)</h2>
+    <input id="rvf" type="file" accept="image/*" multiple>
+    <button class="s" id="rvb" style="margin-top:10px">رفع الصور</button>
+    <div id="rvl" class="rvg"></div>
+  </div>
+
+  <div class="box">
     <h2>استيراد منتجات من ملف</h2>
     <input id="imf" type="file" accept=".json,application/json">
     <button class="s" id="imb" style="margin-top:10px">استيراد</button>
@@ -93,35 +101,36 @@ const app=initializeApp({apiKey:"AIzaSyBfDWG6PfSIK-NndQKW-r4BUzIL-A6DOQA",authDo
 const db=getFirestore(app),auth=getAuth(app),ref=doc(db,"catalog","main");
 const CLOUD="qeu7uo7m",PRESET="products";
 const $=id=>document.getElementById(id);
-let data={products:[],categories:[],logo:""},editId=null,newImg=null;
+let data={products:[],categories:[],logo:"",reviews:[]},editId=null,newImg=null;
 
 function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";setTimeout(()=>m.style.display="none",2500)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function thumb(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_120,h_120,c_fill/")}
 
-async function save(){await setDoc(ref,{products:data.products,categories:data.categories,logo:data.logo||"",updated:Date.now()});toast("اتحفظ ✓")}
+async function save(){await setDoc(ref,{products:data.products,categories:data.categories,logo:data.logo||"",reviews:data.reviews||[],updated:Date.now()});toast("اتحفظ ✓")}
 async function load(){
   const s=await getDoc(ref);
-  if(s.exists()){const d=s.data();data={products:d.products||[],categories:d.categories||[],logo:d.logo||""}}
+  if(s.exists()){const d=s.data();data={products:d.products||[],categories:d.categories||[],logo:d.logo||"",reviews:d.reviews||[]}}
   render();
 }
 function render(){
   $("ct").innerHTML=data.categories.length?data.categories.map(c=>`<option>${esc(c)}</option>`).join(""):"<option value=''>أضيفي قسم الأول</option>";
   $("cats").innerHTML=data.categories.map(c=>`<span class="chip">${esc(c)}<button data-r="${esc(c)}" aria-label="تعديل">✎</button><button data-d="${esc(c)}" aria-label="حذف">×</button></span>`).join("");
   $("lgp").innerHTML=data.logo?`<img src="${esc(thumb(data.logo))}" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`:"<small>الشعار الافتراضي (اللي اتحط مع الموقع)</small>";
+  $("rvl").innerHTML=data.reviews.map(r=>`<div><img src="${esc(thumb(r.img))}" alt=""><button data-v="${r.id}" aria-label="حذف">×</button></div>`).join("");
   $("cnt").textContent=data.products.length;
   $("list").innerHTML=data.products.map(p=>`<div class="row">${p.img?`<img src="${esc(thumb(p.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(p.name)}</b><br><small>${esc(p.cat)} · ${Number(p.price).toLocaleString("ar-EG")} ج.م${p.hidden?" · مخفي":""}</small>${p.desc?`<br><small>${esc(p.desc.length>70?p.desc.slice(0,70)+"…":p.desc)}</small>`:""}</div><div class="acts"><button class="s" data-e="${p.id}">تعديل</button><button class="s" data-h="${p.id}">${p.hidden?"إظهار":"إخفاء"}</button><button class="s" data-x="${p.id}">حذف</button></div></div>`).join("")||"<p>مفيش منتجات لسه.</p>";
 }
 function reset(){editId=null;newImg=null;$("ft").textContent="إضافة منتج";["nm","pr","fl","ds"].forEach(i=>$(i).value="");$("hd").checked=false;$("rm").checked=false;$("prev").style.display="none"}
 
-async function resize(file){
-  const bmp=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bmp.width,bmp.height));
+async function resize(file,mx=1200){
+  const bmp=await createImageBitmap(file),k=Math.min(1,mx/Math.max(bmp.width,bmp.height));
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
 }
-async function upload(file){
-  const fd=new FormData();fd.append("file",await resize(file));fd.append("upload_preset",PRESET);
+async function upload(file,mx){
+  const fd=new FormData();fd.append("file",await resize(file,mx||1200));fd.append("upload_preset",PRESET);
   const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`,{method:"POST",body:fd});
   const j=await r.json();if(!j.secure_url)throw new Error("upload");return j.secure_url;
 }
@@ -168,6 +177,16 @@ $("lgb").onclick=async()=>{
   try{data.logo=await upload(f);await save();render();$("lgf").value=""}catch(e){toast("حصلت مشكلة. جربي تاني.")}
 };
 $("lgr").onclick=async()=>{data.logo="";await save();render()};
+$("rvb").onclick=async()=>{
+  const fs=[...$("rvf").files];if(!fs.length){toast("اختاري الصور الأول");return}
+  const b=$("rvb");b.disabled=true;b.textContent="جاري الرفع...";
+  try{
+    for(const f of fs){const u=await upload(f,2400);data.reviews.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),img:u})}
+    await save();render();$("rvf").value="";
+  }catch(e){toast("حصلت مشكلة. جربي تاني.")}
+  b.disabled=false;b.textContent="رفع الصور";
+};
+$("rvl").onclick=async e=>{const id=e.target.dataset.v;if(id&&confirm("حذف الصورة دي؟")){data.reviews=data.reviews.filter(r=>r.id!==id);await save();render()}};
 $("imb").onclick=async()=>{
   const f=$("imf").files[0];if(!f){toast("اختاري الملف الأول");return}
   try{

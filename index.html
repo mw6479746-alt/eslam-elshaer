@@ -49,6 +49,10 @@ header{position:sticky;top:0;z-index:10;background:var(--black);border-bottom:2p
 :root:not([data-theme="dark"]) .price{color:#9a7414}
 .add{margin-top:8px;border:0;border-radius:10px;padding:8px;font-weight:700}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+.rv{max-width:1100px;margin:0 auto;padding:0 20px 50px}.rv h2{font-family:'Reem Kufi',sans-serif;font-size:1.6rem;margin:0 0 12px}
+.rvs{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
+.rvs img{height:340px;width:auto;border-radius:14px;border:1px solid var(--line);flex:none;scroll-snap-align:start;cursor:zoom-in;background:var(--surface)}
+.lb{position:fixed;inset:0;background:rgba(10,8,4,.92);display:none;z-index:30;align-items:center;justify-content:center;padding:16px}.lb.open{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:10px}
 footer{background:var(--black);color:#e9dfc4;text-align:center;padding:28px 20px 90px;border-top:2px solid var(--gold)}
 footer b{color:var(--gold2);font-family:'Reem Kufi',sans-serif;font-size:1.2rem}
 footer a{color:var(--gold2)}
@@ -97,6 +101,8 @@ footer a{color:var(--gold2)}
 </div>
 <main class="grid" id="grid"></main>
 
+<section class="rv" id="rv" hidden><h2>آراء عملائنا</h2><div class="rvs" id="rvs"></div></section>
+<div class="lb" id="lb"><img id="lbi" alt=""></div>
 <footer>
   <b>شركة إسلام الشاعر لمستحضرات التجميل</b>
   <p>جودة .. ثقة .. تميز<br>واتساب: <a href="https://wa.me/201030147141" dir="ltr">01030147141</a></p>
@@ -124,7 +130,7 @@ var WHATSAPP="201030147141";
 var PRODUCTS=[];var cats=["الكل"];
 function img(u){return u.replace("/upload/","/upload/f_auto,q_auto,w_500/")}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-window.setCatalog=function(l,c,s){if(s&&s.logo)document.documentElement.style.setProperty("--logo","url('"+img(s.logo)+"')");PRODUCTS=l.filter(function(p){return !p.hidden});cats=["الكل"].concat(c);renderChips();renderGrid();renderCart()};
+window.setCatalog=function(l,c,s){if(s&&s.logo)document.documentElement.style.setProperty("--logo","url('"+img(s.logo)+"')");renderReviews((s&&s.reviews)||[]);PRODUCTS=l.filter(function(p){return !p.hidden});cats=["الكل"].concat(c);renderChips();renderGrid();renderCart()};
 var state={cat:"الكل",q:"",cart:{}};
 try{var s=localStorage.getItem("es-cart");if(s)state.cart=JSON.parse(s)||{}}catch(e){}
 function save(){try{localStorage.setItem("es-cart",JSON.stringify(state.cart))}catch(e){}}
@@ -164,6 +170,9 @@ $("send").onclick=function(){
   var msg="طلب جديد من موقع شركة إسلام الشاعر\n\n"+lines.map(function(l){total+=l.p.price*l.n;return "• "+l.p.name+" × "+l.n+" = "+fmt(l.p.price*l.n)}).join("\n")+"\n\nالإجمالي: "+fmt(total)+"\n\nالاسم: "+nm+"\nالتليفون: "+ph+"\nالعنوان: "+ad;
   window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(msg),"_blank");
 };
+function renderReviews(r){$("rv").hidden=!r.length;$("rvs").innerHTML=r.map(function(x){return '<img loading="lazy" src="'+x.img.replace("/upload/","/upload/f_auto,q_auto,h_680/")+'" data-f="'+x.img.replace("/upload/","/upload/f_auto,q_auto,w_1400/")+'" alt="رأي عميلة">'}).join("")}
+$("rvs").onclick=function(e){var f=e.target.getAttribute("data-f");if(f){$("lbi").src=f;$("lb").classList.add("open")}};
+$("lb").onclick=function(){$("lb").classList.remove("open")};
 renderChips();renderGrid();renderCart();
 </script>
 <script type="module">
