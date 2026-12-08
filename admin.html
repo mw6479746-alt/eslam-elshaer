@@ -109,6 +109,12 @@ button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:
   </div>
 
   <div class="box">
+    <h2>تصدير المنتجات (ملف)</h2>
+    <p class="hint" style="margin-top:0">بيحمّل ملف فيه كل المنتجات والأقسام والأسعار والترتيب (من غير الصور)، وتقدري تستخدميه في موقع تاني.</p>
+    <button class="s" id="exb" style="margin-top:10px">تحميل ملف المنتجات</button>
+  </div>
+
+  <div class="box">
     <h2>استيراد منتجات من ملف</h2>
     <input id="imf" type="file" accept=".json,application/json">
     <button class="s" id="imb" style="margin-top:10px">استيراد</button>
@@ -246,6 +252,13 @@ $("bap").onclick=async()=>{
   if(!confirm("تطبيق على كل منتجات قسم "+c+"؟"))return;
   let n=0;data.products.forEach(p=>{if(p.cat!==c)return;if(z)p.gsz=z;if(g)p.gprice=g;if(pt.length)p.parts=pt;n++});
   await save();render();toast("اتطبق على "+n+" منتج");["bgz","bgp","bp0","bp1","bp2","bp3"].forEach(i=>$(i).value="");
+};
+$("exb").onclick=()=>{
+  const out={categories:data.categories,products:data.products.map(p=>{const o={name:p.name,cat:p.cat,price:p.price};if(p.desc)o.desc=p.desc;if(p.gsz)o.gsz=p.gsz;if(p.gprice)o.gprice=p.gprice;if((p.parts||[]).length)o.parts=p.parts;if(p.featured)o.featured=true;if(p.hidden)o.hidden=true;return o})};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));
+  const l=document.createElement("a");l.href=url;l.download="products-export.json";document.body.appendChild(l);l.click();l.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast("تم تحميل الملف ("+out.products.length+" منتج)");
 };
 $("imb").onclick=async()=>{
   const f=$("imf").files[0];if(!f){toast("اختاري الملف الأول");return}
